@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Midnight Focus Planner — Command Center</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+
+  <script src="js/tailwind-config.js"></script>
+
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+
+<body class="bg-navy-900 text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-gold-500 selection:text-navy-950">
+
+  <!-- Toast Notification Container (Replaces alert/confirm) -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 bg-navy-950/90 backdrop-blur-md border-b border-navy-700/70">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Brand & Current Date -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-gold-400 to-gold-600 flex items-center justify-center text-navy-950 shadow-lg shadow-gold-500/20 shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+        </div>
+        <div class="truncate">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white flex items-center gap-2">
+            <span>Midnight Focus Planner</span>
+            <span class="hidden md:inline-block text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-gold-500/15 text-gold-400 border border-gold-500/30">Command Center</span>
+          </h1>
+          <p id="headerDateDisplay" class="text-xs text-slate-400 truncate">Loading date...</p>
+        </div>
+      </div>
+
+      <!-- Right Controls: Notification Status & Profile Modal Trigger -->
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <!-- Sound Toggle -->
+        <button id="soundToggleBtn" type="button" title="Toggle Chime Sound"
+          class="p-2 rounded-xl bg-navy-800 hover:bg-navy-700 border border-navy-700 text-gold-400 transition">
+          <svg id="soundOnIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+          </svg>
+          <svg id="soundOffIcon" class="w-4 h-4 hidden text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+          </svg>
+        </button>
+
+        <!-- Notification Permission Badge / Button -->
+        <button id="notifPermBtn" type="button"
+          class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-navy-800 hover:bg-navy-700 border border-navy-700 transition">
+          <span id="notifStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="notifStatusText" class="hidden sm:inline">Enable Alerts</span>
+          <span class="sm:hidden">Alerts</span>
+        </button>
+
+        <!-- User Profile Button -->
+        <button id="openProfileModalBtn" type="button"
+          class="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-xl bg-navy-800 hover:bg-navy-700 border border-gold-500/30 text-xs font-medium text-slate-200 transition">
+          <div id="userAvatarInitial" class="w-6 h-6 rounded-lg bg-gold-500 text-navy-950 font-bold flex items-center justify-center text-xs">
+            G
+          </div>
+          <span id="userDisplayName" class="max-w-[90px] truncate">Guest</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main 2-Column Split-Screen Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div class="flex flex-col lg:flex-row gap-6 items-start">
+
+      <!-- ========================================================= -->
+      <!-- LEFT COLUMN (65% Width on Desktop): Action & Daily Grid    -->
+      <!-- ========================================================= -->
+      <div class="w-full lg:w-[65%] flex flex-col gap-5">
+
+        <!-- 1. Compact Motivational Quote Banner -->
+        <section class="bg-navy-800/90 border border-navy-700/80 rounded-2xl p-4 sm:p-5 shadow-xl relative overflow-hidden">
+          <div class="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-gold-400 to-gold-600"></div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1.5 flex-1">
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-gold-400 flex items-center gap-1">
+                  <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                  </svg>
+                  Daily Spark
+                </span>
+                <button id="nextQuoteBtn" type="button"
+                  class="text-[11px] text-slate-400 hover:text-gold-400 underline underline-offset-2 transition">
+                  Next Quote
+                </button>
+              </div>
+              <blockquote id="quoteText" class="text-sm sm:text-base font-medium text-white italic leading-relaxed">
+                "Your future is created by what you do today, not tomorrow."
+              </blockquote>
+              <p id="quoteAuthor" class="text-xs font-semibold text-gold-400">— Robert Kiyosaki</p>
+            </div>
+
+            <!-- Quote Alert Controls -->
+            <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-navy-700/70 shrink-0">
+              <button id="sendQuoteNowBtn" type="button"
+                class="px-3 py-1.5 rounded-xl bg-navy-900 hover:bg-navy-700 text-gold-400 border border-gold-500/40 text-xs font-semibold transition flex items-center gap-1.5 shadow-sm">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                </svg>
+                Send Quote Alert
+              </button>
+
+              <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+                <input id="quoteScheduleToggle" type="checkbox" class="rounded border-navy-600 bg-navy-900 text-gold-500 focus:ring-gold-500" />
+                <span>Daily at</span>
+                <input id="quoteScheduleTime" type="time" value="07:30"
+                  class="bg-navy-900 border border-navy-600 rounded-lg px-2 py-0.5 text-xs text-white font-mono focus:outline-none focus:border-gold-400" />
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Top Priority Spotlight Bar -->
+        <section class="bg-navy-800 border border-gold-500/30 rounded-2xl p-4 sm:p-5 shadow-xl">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-gold-500 animate-soft-pulse"></span>
+              <h2 class="text-xs font-bold uppercase tracking-wider text-gold-400">Top Priority Spotlight</h2>
+            </div>
+            <button id="toggleAlertDrawerBtn" type="button"
+              class="text-xs text-slate-300 hover:text-gold-400 flex items-center gap-1 transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              <span>Alert & Repeat Settings</span>
+              <svg id="drawerChevron" class="w-3.5 h-3.5 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Priority Input + Primary Gold Action Button -->
+          <div class="flex flex-col sm:flex-row gap-3">
+            <input id="priorityMessageInput" type="text"
+              value="Complete Assignment & focus on Website build"
+              placeholder="Enter your #1 priority target..."
+              class="flex-1 bg-navy-900/90 border border-navy-600 focus:border-gold-400 rounded-xl px-3.5 py-2.5 text-sm font-medium text-white placeholder-slate-500 focus:outline-none transition" />
+
+            <button id="sendPriorityNowBtn" type="button"
+              class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-gold-400 to-gold-600 hover:from-gold-300 hover:to-gold-500 text-navy-950 font-bold text-xs sm:text-sm shadow-lg shadow-gold-500/20 active:scale-[0.99] transition flex items-center justify-center gap-2 shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+              </svg>
+              Send Priority Alert Now
+            </button>
+          </div>
+
+          <!-- Collapsible Alert & Repeat Settings Drawer -->
+          <div id="alertSettingsDrawer" class="hidden mt-4 pt-4 border-t border-navy-700/80 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <!-- Daily Scheduled Alert -->
+              <div class="bg-navy-900/80 border border-navy-700 rounded-xl p-3 flex items-center justify-between">
+                <label class="flex items-center gap-2 text-xs font-medium text-slate-200 cursor-pointer">
+                  <input id="priorityDailyToggle" type="checkbox" class="rounded border-navy-600 bg-navy-800 text-gold-500 focus:ring-gold-500" />
+                  <span>Daily Priority Alert</span>
+                </label>
+                <input id="priorityDailyTime" type="time" value="11:08"
+                  class="bg-navy-800 border border-navy-600 rounded-lg px-2 py-1 text-xs font-mono text-gold-400 focus:outline-none focus:border-gold-400" />
+              </div>
+
+              <!-- Repeat Interval Reminder -->
+              <div class="bg-navy-900/80 border border-navy-700 rounded-xl p-3 flex items-center justify-between">
+                <label class="flex items-center gap-2 text-xs font-medium text-slate-200 cursor-pointer">
+                  <input id="priorityRepeatToggle" type="checkbox" class="rounded border-navy-600 bg-navy-800 text-gold-500 focus:ring-gold-500" />
+                  <span>Repeat Nudge</span>
+                </label>
+                <select id="priorityRepeatInterval"
+                  class="bg-navy-800 border border-navy-600 rounded-lg px-2.5 py-1 text-xs font-mono text-gold-400 focus:outline-none focus:border-gold-400">
+                  <option value="15">Every 15m</option>
+                  <option value="30" selected>Every 30m</option>
+                  <option value="45">Every 45m</option>
+                  <option value="60">Every 1h</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Laptop & Mobile Notification Setup Guide -->
+            <div class="bg-navy-950/70 border border-navy-700/70 rounded-xl p-3.5 text-xs text-slate-300 space-y-1.5">
+              <p class="font-semibold text-gold-400 flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                Laptop & Mobile Notification Setup Guide
+              </p>
+              <ul class="list-disc list-inside space-y-1 text-slate-400 leading-relaxed">
+                <li><strong class="text-slate-200">Desktop (Chrome/Edge):</strong> Click <em>Enable Alerts</em> in the top bar and allow notifications. Keep this tab pinned for scheduled nudges.</li>
+                <li><strong class="text-slate-200">Mobile (iOS/Android):</strong> Open in Safari or Chrome, tap <em>Share / Menu → Add to Home Screen</em> for a distraction-free full-screen app experience.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Daily Goals & Activity Tracker Grid -->
+        <section class="bg-navy-800 border border-navy-700/80 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col gap-4">
+          <!-- Header & Live Completion Stats -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-bold text-white flex items-center gap-2">
+                <span>Daily Goals & Habit Matrix</span>
+                <span id="completionBadge" class="text-xs font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                  0% Done
+                </span>
+              </h2>
+              <p class="text-xs text-slate-400">Track consistency across the selected month</p>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button id="previousMonthBtn" type="button" title="Previous month"
+                class="w-8 h-8 rounded-lg bg-navy-900 hover:bg-navy-700 border border-navy-700 text-slate-300 transition flex items-center justify-center">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+              </button>
+              <button id="currentMonthBtn" type="button"
+                class="min-w-[150px] px-3 h-8 rounded-lg bg-gold-500/10 border border-gold-500/30 text-gold-300 text-xs font-bold">
+                Loading month...
+              </button>
+              <button id="nextMonthBtn" type="button" title="Next month"
+                class="w-8 h-8 rounded-lg bg-navy-900 hover:bg-navy-700 border border-navy-700 text-slate-300 transition flex items-center justify-center">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Status Legend -->
+          <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-300 bg-navy-900/90 px-3 py-1.5 rounded-xl border border-navy-700">
+            <span class="font-medium text-slate-400">Click box:</span>
+            <span class="flex items-center gap-1">
+              <span class="w-3.5 h-3.5 rounded bg-navy-800 border border-navy-600 inline-block"></span> Pending
+            </span>
+            <span class="flex items-center gap-1 text-emerald-400">
+              <span class="w-3.5 h-3.5 rounded bg-emerald-500/20 border border-emerald-500 flex items-center justify-center text-[9px] font-bold">✓</span> Done
+            </span>
+            <span class="flex items-center gap-1 text-rose-400">
+              <span class="w-3.5 h-3.5 rounded bg-rose-500/20 border border-rose-500 flex items-center justify-center text-[9px] font-bold">✕</span> Skipped
+            </span>
+          </div>
+
+          <!-- Activity Category Filter Pills -->
+          <div id="categoryFilterBar" class="flex flex-wrap items-center gap-2">
+            <button type="button" data-category="All"
+              class="filter-pill active px-3.5 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 bg-gold-500 text-navy-950 shadow-sm">
+              <span>All Activities</span>
+            </button>
+            <button type="button" data-category="Study"
+              class="filter-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 bg-navy-900 text-slate-300 hover:bg-navy-700 border border-navy-700">
+              <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+              <span>Study</span>
+            </button>
+            <button type="button" data-category="Health"
+              class="filter-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 bg-navy-900 text-slate-300 hover:bg-navy-700 border border-navy-700">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span>Health</span>
+            </button>
+            <button type="button" data-category="Work"
+              class="filter-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 bg-navy-900 text-slate-300 hover:bg-navy-700 border border-navy-700">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+              <span>Work</span>
+            </button>
+            <button type="button" data-category="Personal"
+              class="filter-pill px-3.5 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 bg-navy-900 text-slate-300 hover:bg-navy-700 border border-navy-700">
+              <span class="w-2 h-2 rounded-full bg-purple-400"></span>
+              <span>Personal</span>
+            </button>
+          </div>
+
+          <!-- Add New Goal Form -->
+          <form id="addGoalForm" class="flex flex-col sm:flex-row gap-2">
+            <input id="newGoalTitleInput" type="text" required
+              placeholder="Add a daily habit or goal (e.g., 2h Deep Coding, 3L Water)..."
+              class="flex-1 bg-navy-900 border border-navy-600 focus:border-gold-400 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none" />
+            <div class="flex gap-2">
+              <select id="newGoalCategorySelect"
+                class="bg-navy-900 border border-navy-600 focus:border-gold-400 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-200 focus:outline-none">
+                <option value="Study">Study</option>
+                <option value="Work" selected>Work</option>
+                <option value="Health">Health</option>
+                <option value="Personal">Personal</option>
+              </select>
+              <button type="submit"
+                class="px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-navy-950 font-bold text-xs sm:text-sm transition shrink-0">
+                + Add Goal
+              </button>
+            </div>
+          </form>
+
+          <!-- Responsive Multi-Day Tracking Table -->
+          <div class="overflow-x-auto rounded-xl border border-navy-700 bg-navy-900/60">
+            <table class="w-full text-left border-collapse min-w-[1580px]">
+              <thead>
+                <tr id="trackerTableHead" class="border-b border-navy-700 bg-navy-950/80 text-[11px] uppercase tracking-wider text-slate-400">
+                  <!-- Populated dynamically with sticky Goal column + every day in the selected month -->
+                </tr>
+              </thead>
+              <tbody id="trackerTableBody" class="divide-y divide-navy-800/90 text-xs sm:text-sm">
+                <!-- Populated dynamically with goal rows -->
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- ========================================================= -->
+      <!-- RIGHT COLUMN (35% Width on Desktop): Sticky Focus Sidebar -->
+      <!-- ========================================================= -->
+      <aside class="w-full lg:w-[35%] lg:sticky lg:top-20 flex flex-col gap-5">
+
+        <!-- Focus & Reminder Timer Card -->
+        <section class="bg-navy-800 border border-navy-700/90 rounded-2xl p-5 sm:p-6 shadow-2xl relative overflow-hidden">
+          <!-- Subtle top gold accent line -->
+          <div class="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-gold-600 via-gold-400 to-gold-600"></div>
+
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-bold text-white flex items-center gap-2">
+                <svg class="w-4 h-4 text-gold-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                Focus & Reminder Timer
+              </h2>
+              <p class="text-xs text-slate-400">Countdown with chime & device alert</p>
+            </div>
+            <span id="timerStateBadge"
+              class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-navy-900 text-slate-300 border border-navy-700">
+              Ready
+            </span>
+          </div>
+
+          <!-- Circular SVG Progress Ring -->
+          <div class="relative w-48 h-48 mx-auto my-4 flex items-center justify-center">
+            <svg class="w-full h-full" viewBox="0 0 160 160">
+              <!-- Track Ring -->
+              <circle cx="80" cy="80" r="70" fill="transparent" stroke="#0B132B" stroke-width="10" />
+              <circle cx="80" cy="80" r="70" fill="transparent" stroke="#273459" stroke-width="10" stroke-opacity="0.45" />
+              <!-- Progress Ring -->
+              <circle id="timerProgressCircle"
+                class="progress-ring__circle"
+                cx="80" cy="80" r="70"
+                fill="transparent"
+                stroke="#F59E0B"
+                stroke-width="10"
+                stroke-linecap="round"
+                stroke-dasharray="439.82"
+                stroke-dashoffset="0" />
+            </svg>
+
+            <!-- Center Digital Readout -->
+            <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+              <span id="timerDisplay" class="font-mono text-3xl sm:text-4xl font-bold tracking-tight text-white">
+                05:00
+              </span>
+              <span class="text-[10px] font-semibold uppercase tracking-widest text-gold-400 mt-1">
+                MINS : SECS
+              </span>
+            </div>
+          </div>
+
+          <!-- Editable Timer Reminder Label -->
+          <div class="mb-4">
+            <label for="timerLabelInput" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+              Timer Reminder Label
+            </label>
+            <input id="timerLabelInput" type="text"
+              value="5m Stretch & Water Break"
+              placeholder="What are you focusing on?"
+              class="w-full bg-navy-900 border border-navy-600 focus:border-gold-400 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-medium text-white placeholder-slate-500 focus:outline-none transition" />
+          </div>
+
+          <!-- Quick Preset Pills -->
+          <div class="grid grid-cols-4 gap-2 mb-4">
+            <button type="button" data-minutes="5" data-label="5m Stretch & Water Break"
+              class="preset-btn py-2 px-1 rounded-xl bg-navy-900 hover:bg-navy-700 border border-navy-700 hover:border-gold-500/50 text-xs font-semibold text-slate-200 transition">
+              5m Break
+            </button>
+            <button type="button" data-minutes="15" data-label="15m Quick Sprint Task"
+              class="preset-btn py-2 px-1 rounded-xl bg-navy-900 hover:bg-navy-700 border border-navy-700 hover:border-gold-500/50 text-xs font-semibold text-slate-200 transition">
+              15m Task
+            </button>
+            <button type="button" data-minutes="25" data-label="25m Pomodoro Deep Focus"
+              class="preset-btn py-2 px-1 rounded-xl bg-navy-900 hover:bg-navy-700 border border-navy-700 hover:border-gold-500/50 text-xs font-semibold text-slate-200 transition">
+              25m Focus
+            </button>
+            <button type="button" data-minutes="45" data-label="45m Deep Work Session"
+              class="preset-btn py-2 px-1 rounded-xl bg-navy-900 hover:bg-navy-700 border border-navy-700 hover:border-gold-500/50 text-xs font-semibold text-slate-200 transition">
+              45m Deep
+            </button>
+          </div>
+
+          <!-- Custom Minutes & Seconds Setter -->
+          <div class="flex items-center justify-between gap-2 bg-navy-900/90 border border-navy-700 rounded-xl p-2.5 mb-5">
+            <span class="text-xs font-medium text-slate-400 pl-1">Custom:</span>
+            <div class="flex items-center gap-1.5">
+              <input id="customMinInput" type="number" min="0" max="180" value="5"
+                class="w-12 bg-navy-800 border border-navy-600 rounded-lg py-1 text-center font-mono text-xs text-white focus:outline-none focus:border-gold-400" />
+              <span class="text-xs text-slate-400">m</span>
+              <input id="customSecInput" type="number" min="0" max="59" value="0"
+                class="w-12 bg-navy-800 border border-navy-600 rounded-lg py-1 text-center font-mono text-xs text-white focus:outline-none focus:border-gold-400" />
+              <span class="text-xs text-slate-400">s</span>
+            </div>
+            <button id="setCustomTimerBtn" type="button"
+              class="px-3 py-1 rounded-lg bg-navy-700 hover:bg-gold-500 hover:text-navy-950 text-xs font-semibold text-gold-400 transition">
+              Set
+            </button>
+          </div>
+
+          <!-- Primary Action Buttons: Start/Pause & Reset -->
+          <div class="flex items-center gap-3">
+            <button id="startPauseTimerBtn" type="button"
+              class="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-gold-400 to-gold-600 hover:from-gold-300 hover:to-gold-500 text-navy-950 font-bold text-sm shadow-lg shadow-gold-500/20 active:scale-[0.99] transition flex items-center justify-center gap-2">
+              <svg id="playIcon" class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" />
+              </svg>
+              <svg id="pauseIcon" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
+              </svg>
+              <span id="startPauseLabel">Start Timer</span>
+            </button>
+
+            <button id="resetTimerBtn" type="button"
+              class="py-3 px-4 rounded-xl bg-navy-900 hover:bg-navy-700 border border-navy-600 text-slate-200 font-semibold text-sm transition flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              Reset
+            </button>
+          </div>
+
+          <!-- Test Sound Chime Link -->
+          <div class="mt-4 pt-3 border-t border-navy-700/70 flex items-center justify-between text-xs text-slate-400">
+            <span>Sessions completed today: <strong id="sessionsCount" class="text-gold-400 font-mono">0</strong></span>
+            <button id="testChimeBtn" type="button" class="text-gold-400 hover:underline font-medium">
+              Test Chime ♪
+            </button>
+          </div>
+        </section>
+
+      </aside>
+    </div>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- User Profile & Local Account Modal                        -->
+  <!-- ========================================================= -->
+  <div id="profileModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-navy-950/80 backdrop-blur-sm p-4">
+    <div class="bg-navy-800 border border-gold-500/40 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-white flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-gold-400"></span>
+          Planner Profile & Sync
+        </h3>
+        <button id="closeProfileModalBtn" type="button" class="text-slate-400 hover:text-white p-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Personalize your Midnight Focus Command Center. Your profile, daily goals, and timer preferences are saved automatically in your browser.
+      </p>
+
+      <form id="profileForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Display Name</label>
+          <input id="profileNameInput" type="text" placeholder="e.g., Mani"
+            class="w-full bg-navy-900 border border-navy-600 focus:border-gold-400 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Email (Optional)</label>
+          <input id="profileEmailInput" type="email" placeholder="you@example.com"
+            class="w-full bg-navy-900 border border-navy-600 focus:border-gold-400 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="guestModeBtn" type="button"
+            class="px-4 py-2 rounded-xl bg-navy-900 hover:bg-navy-700 border border-navy-600 text-xs font-semibold text-slate-300 transition">
+            Use Guest Mode
+          </button>
+          <button type="submit"
+            class="px-5 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-navy-950 font-bold text-xs transition">
+            Save Profile
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- Application Logic (JavaScript)                            -->
+  <!-- ========================================================= -->
+  <script src="js/app.js"></script>
+</body>
+</html>
